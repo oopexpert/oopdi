@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 (2026-12-21)
+
+- feat: cheaper classpath scan (scan scope, package cache, jar index, no rescan per subpackage)
+
 ## 2.0.0 (2026-10-04)
 
 - fix: make validator assignability check exact for primitive fields
