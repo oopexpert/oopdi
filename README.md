@@ -49,7 +49,9 @@
    - Circular Dependencies
    - Profiles
    - Handling Errors and Exceptions
-   - Background Metadata Warmup
+    - Background Metadata Warmup
+    - Classpath Scan Scope
+
 
 ## Introduction
 
@@ -419,6 +421,20 @@ By default (`MetadataMode.DISABLED`), every bean's reflective metadata (primary 
 ```
 
 A single class that fails metadata inspection during warmup (e.g. it violates the "exactly one constructor" rule) is logged and skipped — only a failure of the classpath scan itself is job-fatal. Call `oopdi.getWarmupStatus()` to observe the background job (`NOT_STARTED`, `RUNNING`, `READY`, `FAILED`; always `NOT_STARTED` when warmup isn't active).
+
+### Classpath Scan Scope
+
+To resolve a type, OOPDI scans the classpath for its concrete `@Injectable` subclasses in the package of the type (including subpackages). Three measures keep this cheap:
+
+-   **Package cache** (always on): the classes found below a package are loaded once per container and only filtered for each further type. A container therefore does not see classpath changes that happen after the first scan of a package.
+-   **Jar index** (always on): the class names of a jar are read once per file version and shared by all containers of the JVM.
+-   **Scan scope** (opt-in): the system property `oopdi.scan.packages` takes a comma-separated list of packages. Only classpath entries (directories or jars) that contain at least one of them are opened and scanned; all other entries are skipped.
+
+```powershell
+-Doopdi.scan.packages=de.acme.app,de.acme.shared
+```
+
+The scope selects *entries*, not classes: an entry that contains one of the packages is scanned completely. Because skipped entries are not searched at all, every `@Injectable` class must live in an entry that contains one of the configured packages, otherwise it is not found (`NoClassesLeftAfterFiltering`). Without the property nothing is skipped. With a directory classpath (tests, IDE) the scan used to repeat the whole classpath for every subpackage; that no longer happens.
 
 ## Release Process
 
